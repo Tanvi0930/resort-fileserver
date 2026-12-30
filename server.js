@@ -1,8 +1,8 @@
 const app = require("./src/app");
 const config = require("./src/config");
 
-const server = app.listen(config.PORT, () => {
-    console.log(`✅ File Server is running on http://localhost:${config.PORT}`);
+const server = app.listen(config.PORT, "0.0.0.0", () => {
+    console.log(`✅ File Server is running on http://0.0.0.0:${config.PORT} (localhost:${config.PORT})`);
 });
 
 server.on("error", (err) => {

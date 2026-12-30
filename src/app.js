@@ -20,8 +20,19 @@ try {
   console.warn("Could not auto-create resortimage dir:", e.message);
 }
 
-// Enable CORS for all incoming requests
-app.use(cors());
+// Enable CORS and cross-origin image access for all incoming requests (Flutter Web / Mobile / Desktop)
+app.use(
+  cors({
+    origin: "*",
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "Range"],
+  })
+);
+app.use((req, res, next) => {
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  next();
+});
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -46,15 +57,26 @@ app.get("/ping", (req, res) => {
 app.use("/api/files", fileRoutes);
 app.use("/api", fileRoutes);
 
+// Static file serving options (cached for faster frontend reloads)
+const staticOptions = {
+  etag: true,
+  lastModified: true,
+  maxAge: "1d",
+  setHeaders: (res) => {
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+  },
+};
+
 // Static file serving routes:
 // 1. /resortimage/1/image1.jpg -> E:\uploadfile\resortimage\1\image1.jpg
-app.use("/resortimage", express.static(path.join(uploadDir, "resortimage")));
+app.use("/resortimage", express.static(path.join(uploadDir, "resortimage"), staticOptions));
 // 2. /uploadfile/resortimage/1/image1.jpg
-app.use("/uploadfile", express.static(uploadDir));
+app.use("/uploadfile", express.static(uploadDir, staticOptions));
 // 3. /uploads/...
-app.use("/uploads", express.static(uploadDir));
+app.use("/uploads", express.static(uploadDir, staticOptions));
 // 4. Default root static
-app.use(express.static(uploadDir));
+app.use(express.static(uploadDir, staticOptions));
 
 // Global Error Handler
 app.use(errorHandler);
